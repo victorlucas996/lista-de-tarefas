@@ -13,6 +13,8 @@
 </head>
 <body>
   <div class="barra-topo">
+    <span id="usuario-atual" class="usuario-badge" hidden></span>
+    <button id="btn-sair" type="button" class="btn-sair" hidden>Sair</button>
     <button id="btn-tema" type="button" class="btn-tema" aria-label="Alternar tema">
       🌙 Tema escuro
     </button>
@@ -22,47 +24,102 @@
   <main class="container">
     <p id="mensagem-erro" class="mensagem-erro" role="alert" hidden></p>
 
-    <section class="cartao">
+    <!-- Tela de Login / Cadastro -->
+    <section id="tela-auth" class="cartao" hidden>
       <h1>Lista de Tarefas</h1>
-      <p class="subtitulo">Tarefas do dia <span id="contador-pendentes" class="contador"></span></p>
+      <p class="subtitulo">Entre ou crie sua conta para acessar sua lista pessoal</p>
 
-      <!-- Formulário para adicionar nova tarefa -->
-      <form id="form-tarefa" class="formulario">
-        <input
-          type="text"
-          id="campo-texto"
-          placeholder="Digite uma nova tarefa..."
-          aria-label="Nova tarefa"
-          maxlength="300"
-          required
-        >
-        <button id="btn-adicionar" type="submit">Adicionar</button>
-      </form>
-
-      <!-- Tarefas pendentes -->
-      <ul id="lista-tarefas" class="lista"></ul>
-      <p id="mensagem-vazia" class="vazio" hidden>Nenhuma tarefa pendente!</p>
-    </section>
-
-    <section class="cartao">
-      <div class="cabecalho-secao">
-        <div>
-          <h2>Tarefas Concluídas</h2>
-          <p class="subtitulo">Tarefas finalizadas <span id="contador-concluidas" class="contador"></span></p>
-        </div>
-        <button id="btn-limpar-concluidas" type="button" class="btn-limpar" hidden>
-          Limpar concluídas
+      <div class="abas-auth" role="tablist">
+        <button id="aba-login" type="button" class="aba ativa" role="tab" aria-selected="true">
+          Entrar
+        </button>
+        <button id="aba-cadastro" type="button" class="aba" role="tab" aria-selected="false">
+          Criar conta
         </button>
       </div>
 
-      <!-- Tarefas concluídas -->
-      <ul id="lista-concluidas" class="lista"></ul>
-      <p id="mensagem-concluidas-vazia" class="vazio" hidden>Nenhuma tarefa concluída ainda.</p>
+      <form id="form-auth" class="formulario-auth">
+        <label class="campo-label" for="auth-usuario">Nome de usuário</label>
+        <input
+          type="text"
+          id="auth-usuario"
+          placeholder="Digite seu nome de usuário"
+          autocomplete="username"
+          minlength="2"
+          maxlength="30"
+          required
+        >
+
+        <label class="campo-label" for="auth-senha">Senha</label>
+        <input
+          type="password"
+          id="auth-senha"
+          placeholder="Mínimo 4 caracteres"
+          autocomplete="current-password"
+          minlength="4"
+          maxlength="100"
+          required
+        >
+
+        <button id="btn-auth" type="submit" class="btn-primario">Entrar</button>
+      </form>
     </section>
+
+    <!-- Tela principal de tarefas -->
+    <div id="tela-app" class="tela-app" hidden>
+      <section class="cartao">
+        <h1>Lista de Tarefas</h1>
+        <p class="subtitulo">Tarefas do dia <span id="contador-pendentes" class="contador"></span></p>
+
+        <!-- Formulário para adicionar nova tarefa -->
+        <form id="form-tarefa" class="formulario">
+          <input
+            type="text"
+            id="campo-texto"
+            placeholder="Digite uma nova tarefa..."
+            aria-label="Nova tarefa"
+            maxlength="300"
+            required
+          >
+          <button id="btn-adicionar" type="submit">Adicionar</button>
+        </form>
+
+        <!-- Tarefas pendentes -->
+        <ul id="lista-tarefas" class="lista"></ul>
+        <p id="mensagem-vazia" class="vazio" hidden>Nenhuma tarefa pendente!</p>
+      </section>
+
+      <section class="cartao">
+        <div class="cabecalho-secao">
+          <div>
+            <h2>Tarefas Concluídas</h2>
+            <p class="subtitulo">Tarefas finalizadas <span id="contador-concluidas" class="contador"></span></p>
+          </div>
+          <button id="btn-limpar-concluidas" type="button" class="btn-limpar" hidden>
+            Limpar concluídas
+          </button>
+        </div>
+
+        <!-- Tarefas concluídas -->
+        <ul id="lista-concluidas" class="lista"></ul>
+        <p id="mensagem-concluidas-vazia" class="vazio" hidden>Nenhuma tarefa concluída ainda.</p>
+      </section>
+    </div>
   </main>
 
   <script>
     const TAMANHO_MAXIMO_TEXTO = 300;
+
+    const telaAuth = document.getElementById("tela-auth");
+    const telaApp = document.getElementById("tela-app");
+    const abaLogin = document.getElementById("aba-login");
+    const abaCadastro = document.getElementById("aba-cadastro");
+    const formAuth = document.getElementById("form-auth");
+    const authUsuario = document.getElementById("auth-usuario");
+    const authSenha = document.getElementById("auth-senha");
+    const btnAuth = document.getElementById("btn-auth");
+    const usuarioAtualBadge = document.getElementById("usuario-atual");
+    const btnSair = document.getElementById("btn-sair");
 
     const formulario = document.getElementById("form-tarefa");
     const campoTexto = document.getElementById("campo-texto");
@@ -77,6 +134,8 @@
     const mensagemConcluidasVazia = document.getElementById("mensagem-concluidas-vazia");
     const mensagemErro = document.getElementById("mensagem-erro");
     const relogio = document.getElementById("relogio");
+
+    let modoAuth = "login";
 
     // Gerencia tema claro/escuro com persistência no navegador
     function aplicarTema(tema) {
@@ -113,7 +172,40 @@
       mensagemErro.hidden = true;
     }
 
-    // Faz chamadas à API tratando falhas de rede e respostas HTTP de erro
+    function definirModoAuth(novoModo) {
+      modoAuth = novoModo;
+      limparErro();
+      const ehLogin = novoModo === "login";
+      abaLogin.classList.toggle("ativa", ehLogin);
+      abaCadastro.classList.toggle("ativa", !ehLogin);
+      abaLogin.setAttribute("aria-selected", String(ehLogin));
+      abaCadastro.setAttribute("aria-selected", String(!ehLogin));
+      btnAuth.textContent = ehLogin ? "Entrar" : "Criar conta e entrar";
+      authSenha.autocomplete = ehLogin ? "current-password" : "new-password";
+    }
+
+    abaLogin.addEventListener("click", () => definirModoAuth("login"));
+    abaCadastro.addEventListener("click", () => definirModoAuth("cadastro"));
+
+    function mostrarTelaAuth() {
+      telaAuth.hidden = false;
+      telaApp.hidden = true;
+      usuarioAtualBadge.hidden = true;
+      btnSair.hidden = true;
+      lista.innerHTML = "";
+      listaConcluidas.innerHTML = "";
+      authUsuario.focus();
+    }
+
+    function mostrarTelaApp(usuario) {
+      telaAuth.hidden = true;
+      telaApp.hidden = false;
+      usuarioAtualBadge.textContent = `👤 ${usuario}`;
+      usuarioAtualBadge.hidden = false;
+      btnSair.hidden = false;
+    }
+
+    // Faz chamadas à API tratando falhas de rede, 401 e erros HTTP
     async function requisitarApi(url, opcoes = {}) {
       let resposta;
       try {
@@ -127,6 +219,10 @@
         dados = await resposta.json();
       } catch {
         dados = null;
+      }
+
+      if (resposta.status === 401 && url !== "/api/login" && url !== "/api/cadastro") {
+        mostrarTelaAuth();
       }
 
       if (!resposta.ok) {
@@ -149,6 +245,45 @@
 
     atualizarRelogio();
     setInterval(atualizarRelogio, 1000);
+
+    // Autenticação (Entrar ou Criar conta)
+    formAuth.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      limparErro();
+
+      const usuario = authUsuario.value.trim();
+      const senha = authSenha.value;
+      const rota = modoAuth === "login" ? "/api/login" : "/api/cadastro";
+
+      btnAuth.disabled = true;
+      try {
+        const dados = await requisitarApi(rota, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario, senha }),
+        });
+        authSenha.value = "";
+        mostrarTelaApp(dados.usuario);
+        await carregarTarefas();
+      } catch (erro) {
+        exibirErro(erro.message);
+      } finally {
+        btnAuth.disabled = false;
+      }
+    });
+
+    btnSair.addEventListener("click", async () => {
+      btnSair.disabled = true;
+      try {
+        await requisitarApi("/api/logout", { method: "POST" });
+      } catch {
+        // Mesmo se falhar, volta para a tela de login
+      } finally {
+        btnSair.disabled = false;
+        limparErro();
+        mostrarTelaAuth();
+      }
+    });
 
     // Monta o elemento <li> de uma tarefa (pendente ou concluída)
     function criarItemTarefa(tarefa) {
@@ -241,7 +376,7 @@
       };
     }
 
-    // 1. Pede a lista de tarefas para o servidor Python (GET /api/tarefas)
+    // 1. Pede a lista de tarefas do usuário logado (GET /api/tarefas)
     async function carregarTarefas() {
       const edicaoAtiva = capturarEdicaoAtiva();
 
@@ -419,8 +554,23 @@
       }
     });
 
-    // Carrega as tarefas assim que a página abre
-    carregarTarefas();
+    // Verifica se já existe sessão ativa ao abrir a página
+    async function inicializar() {
+      try {
+        const sessao = await requisitarApi("/api/sessao");
+        if (sessao.autenticado) {
+          mostrarTelaApp(sessao.usuario);
+          await carregarTarefas();
+        } else {
+          mostrarTelaAuth();
+        }
+      } catch (erro) {
+        exibirErro(`Erro ao iniciar: ${erro.message}`);
+        mostrarTelaAuth();
+      }
+    }
+
+    inicializar();
   </script>
 </body>
 </html>

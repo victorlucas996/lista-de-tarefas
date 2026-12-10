@@ -1,22 +1,3 @@
-[
-  {
-    "id": 6,
-    "texto": "Add header and foot",
-    "concluida": false
-  },
-  {
-    "id": 7,
-    "texto": "Add favicon",
-    "concluida": false
-  },
-  {
-    "id": 8,
-    "texto": "Criar um README",
-    "concluida": false
-  },
-  {
-    "id": 9,
-    "texto": "lavar louça",
-    "concluida": false
-  }
-]
+{
+  "usuarios": {}
+}

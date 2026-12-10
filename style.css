@@ -45,6 +45,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* Centraliza os cartões na tela */
 body {
   font-family: system-ui, -apple-system, sans-serif;
@@ -68,6 +72,8 @@ body {
 }
 
 .btn-tema,
+.btn-sair,
+.usuario-badge,
 .relogio {
   background-color: var(--bg-cartao);
   color: var(--texto-relogio);
@@ -79,12 +85,18 @@ body {
   box-shadow: var(--sombra-relogio);
 }
 
-.btn-tema {
+.btn-tema,
+.btn-sair {
   cursor: pointer;
 }
 
-.btn-tema:hover {
+.btn-tema:hover,
+.btn-sair:hover {
   border-color: var(--borda-input);
+}
+
+.btn-sair {
+  color: #dc2626;
 }
 
 .container {
@@ -93,6 +105,78 @@ body {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.tela-app {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.abas-auth {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.aba {
+  flex: 1;
+  padding: 9px 12px;
+  background-color: var(--bg-item);
+  color: var(--texto-secundario);
+  border: 1px solid var(--borda-suave);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aba.ativa {
+  background-color: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.formulario-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campo-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.formulario-auth input {
+  padding: 10px 12px;
+  background-color: var(--bg-input);
+  color: var(--texto-principal);
+  border: 1px solid var(--borda-input);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.formulario-auth input:focus {
+  outline: 2px solid #3b82f6;
+  border-color: transparent;
+}
+
+.btn-primario {
+  margin-top: 6px;
+  padding: 11px 16px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primario:hover {
+  background-color: #1d4ed8;
 }
 
 .cartao {
