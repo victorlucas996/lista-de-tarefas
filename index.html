@@ -539,8 +539,6 @@
 
     // 5. Remove todas as tarefas concluídas de uma vez (DELETE /api/tarefas/concluidas)
     botaoLimparConcluidas.addEventListener("click", async () => {
-      if (!confirm("Remover todas as tarefas concluídas?")) return;
-
       botaoLimparConcluidas.disabled = true;
       try {
         await requisitarApi("/api/tarefas/concluidas", { method: "DELETE" });
