@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> Lista de Tarefas</title>
+  <!-- Conecta o arquivo de estilos CSS -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="relogio" class="relogio" aria-live="polite"></div>
+
+  <main class="container">
+    <section class="cartao">
+      <h1>Lista de Tarefas</h1>
+      <p class="subtitulo">Tarefas do dia</p>
+
+      <!-- Formulário para adicionar nova tarefa -->
+      <form id="form-tarefa" class="formulario">
+        <input
+          type="text"
+          id="campo-texto"
+          placeholder="Digite uma nova tarefa..."
+          required
+        >
+        <button type="submit">Adicionar</button>
+      </form>
+
+      <!-- Tarefas pendentes -->
+      <ul id="lista-tarefas" class="lista"></ul>
+      <p id="mensagem-vazia" class="vazio" hidden>Nenhuma tarefa pendente!</p>
+    </section>
+
+    <section class="cartao">
+      <h2>Tarefas Concluídas</h2>
+      <p class="subtitulo">Tarefas finalizadas</p>
+
+      <!-- Tarefas concluídas -->
+      <ul id="lista-concluidas" class="lista"></ul>
+      <p id="mensagem-concluidas-vazia" class="vazio" hidden>Nenhuma tarefa concluída ainda.</p>
+    </section>
+  </main>
+
+  <script>
+    const formulario = document.getElementById("form-tarefa");
+    const campoTexto = document.getElementById("campo-texto");
+    const lista = document.getElementById("lista-tarefas");
+    const listaConcluidas = document.getElementById("lista-concluidas");
+    const mensagemVazia = document.getElementById("mensagem-vazia");
+    const mensagemConcluidasVazia = document.getElementById("mensagem-concluidas-vazia");
+    const relogio = document.getElementById("relogio");
+
+    // Atualiza data, hora e dia da semana no canto superior direito
+    function atualizarRelogio() {
+      const agora = new Date();
+      const diaSemana = agora.toLocaleDateString("pt-BR", { weekday: "long" });
+      const diaFormatado = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+      const data = agora.toLocaleDateString("pt-BR");
+      const hora = agora.toLocaleTimeString("pt-BR");
+      relogio.textContent = `${diaFormatado}, ${data} • ${hora}`;
+    }
+
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+
+    // Monta o elemento <li> de uma tarefa (pendente ou concluída)
+    function criarItemTarefa(tarefa) {
+      const item = document.createElement("li");
+      item.className = "item";
+
+      const conteudo = document.createElement("div");
+      conteudo.className = "item-conteudo";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = Boolean(tarefa.concluida);
+      checkbox.onchange = () =>
+        atualizarTarefa(tarefa.id, { concluida: checkbox.checked });
+
+      const texto = document.createElement("span");
+      texto.className = tarefa.concluida ? "texto concluida" : "texto";
+      texto.textContent = tarefa.texto;
+
+      conteudo.appendChild(checkbox);
+      conteudo.appendChild(texto);
+
+      if (tarefa.concluida) {
+        const selo = document.createElement("span");
+        selo.className = "selo-concluida";
+        selo.textContent = "Tarefa concluída";
+        conteudo.appendChild(selo);
+      }
+
+      const acoes = document.createElement("div");
+      acoes.className = "acoes";
+
+      const botaoConcluir = document.createElement("button");
+      botaoConcluir.textContent = tarefa.concluida ? "Reabrir" : "Concluir";
+      botaoConcluir.className = tarefa.concluida ? "btn-reabrir" : "btn-concluir";
+      botaoConcluir.onclick = () =>
+        atualizarTarefa(tarefa.id, { concluida: !tarefa.concluida });
+
+      const botaoEditar = document.createElement("button");
+      botaoEditar.textContent = "Editar";
+      botaoEditar.className = "btn-editar";
+      botaoEditar.onclick = () => iniciarEdicao(item, conteudo, acoes, tarefa);
+
+      const botaoRemover = document.createElement("button");
+      botaoRemover.textContent = "Remover";
+      botaoRemover.className = "btn-remover";
+      botaoRemover.onclick = () => removerTarefa(tarefa.id);
+
+      acoes.appendChild(botaoConcluir);
+      acoes.appendChild(botaoEditar);
+      acoes.appendChild(botaoRemover);
+
+      item.appendChild(conteudo);
+      item.appendChild(acoes);
+      return item;
+    }
+
+    // 1. Pede a lista de tarefas para o servidor Python (GET /api/tarefas)
+    async function carregarTarefas() {
+      const resposta = await fetch("/api/tarefas");
+      const tarefas = await resposta.json();
+
+      const pendentes = tarefas.filter((t) => !t.concluida);
+      const concluidas = tarefas.filter((t) => t.concluida);
+
+      lista.innerHTML = "";
+      listaConcluidas.innerHTML = "";
+
+      mensagemVazia.hidden = pendentes.length > 0;
+      mensagemConcluidasVazia.hidden = concluidas.length > 0;
+
+      for (const tarefa of pendentes) {
+        lista.appendChild(criarItemTarefa(tarefa));
+      }
+
+      for (const tarefa of concluidas) {
+        listaConcluidas.appendChild(criarItemTarefa(tarefa));
+      }
+    }
+
+    // Troca o texto da tarefa por um campo de edição inline
+    function iniciarEdicao(item, conteudo, acoes, tarefa) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "input-editar";
+      input.value = tarefa.texto;
+
+      const salvar = async () => {
+        const novoTexto = input.value.trim();
+        if (!novoTexto) return;
+        await atualizarTarefa(tarefa.id, { texto: novoTexto });
+      };
+
+      input.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter") salvar();
+        if (evento.key === "Escape") carregarTarefas();
+      });
+
+      conteudo.replaceChildren(input);
+
+      const botaoSalvar = document.createElement("button");
+      botaoSalvar.textContent = "Salvar";
+      botaoSalvar.className = "btn-salvar";
+      botaoSalvar.onclick = salvar;
+
+      const botaoCancelar = document.createElement("button");
+      botaoCancelar.textContent = "Cancelar";
+      botaoCancelar.className = "btn-cancelar";
+      botaoCancelar.onclick = carregarTarefas;
+
+      acoes.replaceChildren(botaoSalvar, botaoCancelar);
+      input.focus();
+      input.select();
+    }
+
+    // 2. Envia uma nova tarefa para o servidor Python (POST /api/tarefas)
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault(); // Evita recarregar a página inteira
+
+      const texto = campoTexto.value.trim();
+      if (!texto) return;
+
+      await fetch("/api/tarefas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto: texto }),
+      });
+
+      campoTexto.value = "";
+      carregarTarefas();
+    });
+
+    // 3. Atualiza texto ou status de conclusão (PATCH /api/tarefas?id=...)
+    async function atualizarTarefa(id, alteracoes) {
+      const resposta = await fetch(`/api/tarefas?id=${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(alteracoes),
+      });
+
+      if (!resposta.ok) {
+        alert("Erro ao atualizar tarefa. Se o app.py já estava rodando antes, reinicie o servidor no terminal.");
+        return;
+      }
+
+      carregarTarefas();
+    }
+
+    // 4. Pede para o servidor Python apagar uma tarefa (DELETE /api/tarefas?id=...)
+    async function removerTarefa(id) {
+      await fetch(`/api/tarefas?id=${id}`, { method: "DELETE" });
+      carregarTarefas();
+    }
+
+    // Carrega as tarefas assim que a página abre
+    carregarTarefas();
+  </script>
+</body>
+</html>

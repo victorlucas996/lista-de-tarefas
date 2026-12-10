@@ -1,0 +1,247 @@
+/* Zera margens padrão e deixa o layout mais previsível */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Centraliza os cartões na tela */
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background-color: #f1f5f9;
+  color: #1e293b;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 64px 16px 48px;
+}
+
+.relogio {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.container {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cartao {
+  background-color: #ffffff;
+  width: 100%;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin-bottom: 4px;
+}
+
+.subtitulo {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 20px;
+}
+
+/* Campo de texto + botão lado a lado */
+.formulario {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.formulario input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.formulario input:focus {
+  outline: 2px solid #3b82f6;
+  border-color: transparent;
+}
+
+.formulario button {
+  padding: 10px 16px;
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.formulario button:hover {
+  background-color: #1d4ed8;
+}
+
+/* Lista de tarefas */
+.lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.item-conteudo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.item-conteudo input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563eb;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.texto {
+  word-break: break-word;
+}
+
+.texto.concluida {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+
+.selo-concluida {
+  background-color: #dcfce7;
+  color: #166534;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.input-editar {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.input-editar:focus {
+  outline: 2px solid #3b82f6;
+  border-color: transparent;
+}
+
+.acoes {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-concluir,
+.btn-reabrir,
+.btn-editar,
+.btn-salvar,
+.btn-cancelar,
+.btn-remover {
+  background-color: transparent;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.btn-concluir {
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.btn-concluir:hover {
+  background-color: #dcfce7;
+}
+
+.btn-reabrir {
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-reabrir:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-editar {
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.btn-editar:hover {
+  background-color: #eff6ff;
+}
+
+.btn-salvar {
+  background-color: #16a34a;
+  color: #ffffff;
+  border: 1px solid #16a34a;
+}
+
+.btn-salvar:hover {
+  background-color: #15803d;
+}
+
+.btn-cancelar {
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-cancelar:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-remover {
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn-remover:hover {
+  background-color: #fee2e2;
+}
+
+.vazio {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  padding: 12px 0;
+}
