@@ -1,3 +1,43 @@
+:root {
+  --bg-pagina: #f1f5f9;
+  --bg-cartao: #ffffff;
+  --bg-item: #f8fafc;
+  --bg-input: #ffffff;
+  --texto-principal: #1e293b;
+  --texto-secundario: #64748b;
+  --texto-relogio: #334155;
+  --texto-concluida: #94a3b8;
+  --borda-suave: #e2e8f0;
+  --borda-input: #cbd5e1;
+  --sombra-cartao: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --sombra-relogio: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --selo-bg: #dcfce7;
+  --selo-texto: #166534;
+  --erro-bg: #fef2f2;
+  --erro-texto: #b91c1c;
+  --erro-borda: #fecaca;
+}
+
+:root[data-tema="escuro"] {
+  --bg-pagina: #0f172a;
+  --bg-cartao: #1e293b;
+  --bg-item: #0f172a;
+  --bg-input: #0f172a;
+  --texto-principal: #f1f5f9;
+  --texto-secundario: #94a3b8;
+  --texto-relogio: #cbd5e1;
+  --texto-concluida: #64748b;
+  --borda-suave: #334155;
+  --borda-input: #475569;
+  --sombra-cartao: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --sombra-relogio: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --selo-bg: #14532d;
+  --selo-texto: #bbf7d0;
+  --erro-bg: #450a0a;
+  --erro-texto: #fecaca;
+  --erro-borda: #7f1d1d;
+}
+
 /* Zera margens padrão e deixa o layout mais previsível */
 * {
   box-sizing: border-box;
@@ -8,8 +48,8 @@
 /* Centraliza os cartões na tela */
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  background-color: #f1f5f9;
-  color: #1e293b;
+  background-color: var(--bg-pagina);
+  color: var(--texto-principal);
   min-height: 100vh;
   display: flex;
   justify-content: center;
@@ -17,18 +57,34 @@ body {
   padding: 64px 16px 48px;
 }
 
-.relogio {
+.barra-topo {
   position: fixed;
   top: 16px;
   right: 20px;
-  background-color: #ffffff;
-  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 10;
+}
+
+.btn-tema,
+.relogio {
+  background-color: var(--bg-cartao);
+  color: var(--texto-relogio);
   font-size: 0.85rem;
   font-weight: 500;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--borda-suave);
+  box-shadow: var(--sombra-relogio);
+}
+
+.btn-tema {
+  cursor: pointer;
+}
+
+.btn-tema:hover {
+  border-color: var(--borda-input);
 }
 
 .container {
@@ -40,11 +96,11 @@ body {
 }
 
 .cartao {
-  background-color: #ffffff;
+  background-color: var(--bg-cartao);
   width: 100%;
   padding: 28px;
   border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--sombra-cartao);
 }
 
 h1 {
@@ -58,9 +114,20 @@ h2 {
 }
 
 .subtitulo {
-  color: #64748b;
+  color: var(--texto-secundario);
   font-size: 0.9rem;
   margin-bottom: 20px;
+}
+
+.contador {
+  font-weight: 600;
+}
+
+.cabecalho-secao {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 /* Campo de texto + botão lado a lado */
@@ -73,7 +140,9 @@ h2 {
 .formulario input {
   flex: 1;
   padding: 10px 12px;
-  border: 1px solid #cbd5e1;
+  background-color: var(--bg-input);
+  color: var(--texto-principal);
+  border: 1px solid var(--borda-input);
   border-radius: 8px;
   font-size: 0.95rem;
 }
@@ -112,8 +181,8 @@ h2 {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--bg-item);
+  border: 1px solid var(--borda-suave);
   border-radius: 8px;
 }
 
@@ -139,12 +208,12 @@ h2 {
 
 .texto.concluida {
   text-decoration: line-through;
-  color: #94a3b8;
+  color: var(--texto-concluida);
 }
 
 .selo-concluida {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: var(--selo-bg);
+  color: var(--selo-texto);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -155,6 +224,8 @@ h2 {
 .input-editar {
   flex: 1;
   padding: 6px 8px;
+  background-color: var(--bg-input);
+  color: var(--texto-principal);
   border: 1px solid #93c5fd;
   border-radius: 6px;
   font-size: 0.95rem;
@@ -176,7 +247,8 @@ h2 {
 .btn-editar,
 .btn-salvar,
 .btn-cancelar,
-.btn-remover {
+.btn-remover,
+.btn-limpar {
   background-color: transparent;
   border-radius: 6px;
   padding: 4px 10px;
@@ -190,25 +262,25 @@ h2 {
 }
 
 .btn-concluir:hover {
-  background-color: #dcfce7;
+  background-color: rgba(22, 163, 74, 0.12);
 }
 
 .btn-reabrir {
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  color: var(--texto-secundario);
+  border: 1px solid var(--borda-input);
 }
 
 .btn-reabrir:hover {
-  background-color: #e2e8f0;
+  background-color: rgba(148, 163, 184, 0.16);
 }
 
 .btn-editar {
-  color: #2563eb;
+  color: #3b82f6;
   border: 1px solid #bfdbfe;
 }
 
 .btn-editar:hover {
-  background-color: #eff6ff;
+  background-color: rgba(59, 130, 246, 0.12);
 }
 
 .btn-salvar {
@@ -222,26 +294,82 @@ h2 {
 }
 
 .btn-cancelar {
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  color: var(--texto-secundario);
+  border: 1px solid var(--borda-input);
 }
 
 .btn-cancelar:hover {
-  background-color: #e2e8f0;
+  background-color: rgba(148, 163, 184, 0.16);
 }
 
-.btn-remover {
+.btn-remover,
+.btn-limpar {
   color: #dc2626;
   border: 1px solid #fecaca;
 }
 
-.btn-remover:hover {
-  background-color: #fee2e2;
+.btn-remover:hover,
+.btn-limpar:hover {
+  background-color: rgba(220, 38, 38, 0.12);
 }
 
 .vazio {
   text-align: center;
-  color: #94a3b8;
+  color: var(--texto-concluida);
   font-size: 0.9rem;
   padding: 12px 0;
+}
+
+.mensagem-erro {
+  background-color: var(--erro-bg);
+  color: var(--erro-texto);
+  border: 1px solid var(--erro-borda);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  body {
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 12px 32px;
+    gap: 12px;
+  }
+
+  .barra-topo {
+    position: static;
+    align-self: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .cartao {
+    padding: 20px 16px;
+  }
+
+  .formulario {
+    flex-direction: column;
+  }
+
+  .item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .acoes {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
 }

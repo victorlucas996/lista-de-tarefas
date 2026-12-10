@@ -3,17 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title> Lista de Tarefas</title>
-  <!-- Conecta o arquivo de estilos CSS -->
+  <title>Lista de Tarefas</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M18 33l9 9 19-19' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  >
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div id="relogio" class="relogio" aria-live="polite"></div>
+  <div class="barra-topo">
+    <button id="btn-tema" type="button" class="btn-tema" aria-label="Alternar tema">
+      🌙 Tema escuro
+    </button>
+    <div id="relogio" class="relogio" aria-live="polite"></div>
+  </div>
 
   <main class="container">
+    <p id="mensagem-erro" class="mensagem-erro" role="alert" hidden></p>
+
     <section class="cartao">
       <h1>Lista de Tarefas</h1>
-      <p class="subtitulo">Tarefas do dia</p>
+      <p class="subtitulo">Tarefas do dia <span id="contador-pendentes" class="contador"></span></p>
 
       <!-- Formulário para adicionar nova tarefa -->
       <form id="form-tarefa" class="formulario">
@@ -21,9 +32,11 @@
           type="text"
           id="campo-texto"
           placeholder="Digite uma nova tarefa..."
+          aria-label="Nova tarefa"
+          maxlength="300"
           required
         >
-        <button type="submit">Adicionar</button>
+        <button id="btn-adicionar" type="submit">Adicionar</button>
       </form>
 
       <!-- Tarefas pendentes -->
@@ -32,8 +45,15 @@
     </section>
 
     <section class="cartao">
-      <h2>Tarefas Concluídas</h2>
-      <p class="subtitulo">Tarefas finalizadas</p>
+      <div class="cabecalho-secao">
+        <div>
+          <h2>Tarefas Concluídas</h2>
+          <p class="subtitulo">Tarefas finalizadas <span id="contador-concluidas" class="contador"></span></p>
+        </div>
+        <button id="btn-limpar-concluidas" type="button" class="btn-limpar" hidden>
+          Limpar concluídas
+        </button>
+      </div>
 
       <!-- Tarefas concluídas -->
       <ul id="lista-concluidas" class="lista"></ul>
@@ -42,13 +62,80 @@
   </main>
 
   <script>
+    const TAMANHO_MAXIMO_TEXTO = 300;
+
     const formulario = document.getElementById("form-tarefa");
     const campoTexto = document.getElementById("campo-texto");
+    const botaoAdicionar = document.getElementById("btn-adicionar");
+    const botaoLimparConcluidas = document.getElementById("btn-limpar-concluidas");
+    const botaoTema = document.getElementById("btn-tema");
     const lista = document.getElementById("lista-tarefas");
     const listaConcluidas = document.getElementById("lista-concluidas");
+    const contadorPendentes = document.getElementById("contador-pendentes");
+    const contadorConcluidas = document.getElementById("contador-concluidas");
     const mensagemVazia = document.getElementById("mensagem-vazia");
     const mensagemConcluidasVazia = document.getElementById("mensagem-concluidas-vazia");
+    const mensagemErro = document.getElementById("mensagem-erro");
     const relogio = document.getElementById("relogio");
+
+    // Gerencia tema claro/escuro com persistência no navegador
+    function aplicarTema(tema) {
+      const temaValido = tema === "escuro" ? "escuro" : "claro";
+      document.documentElement.setAttribute("data-tema", temaValido);
+      if (temaValido === "escuro") {
+        botaoTema.textContent = "☀️ Tema claro";
+        botaoTema.setAttribute("aria-label", "Ativar tema claro");
+      } else {
+        botaoTema.textContent = "🌙 Tema escuro";
+        botaoTema.setAttribute("aria-label", "Ativar tema escuro");
+      }
+    }
+
+    const temaSalvo = localStorage.getItem("tema");
+    const prefereEscuro =
+      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    aplicarTema(temaSalvo || (prefereEscuro ? "escuro" : "claro"));
+
+    botaoTema.addEventListener("click", () => {
+      const atual = document.documentElement.getAttribute("data-tema");
+      const proximo = atual === "escuro" ? "claro" : "escuro";
+      aplicarTema(proximo);
+      localStorage.setItem("tema", proximo);
+    });
+
+    function exibirErro(texto) {
+      mensagemErro.textContent = texto;
+      mensagemErro.hidden = false;
+    }
+
+    function limparErro() {
+      mensagemErro.textContent = "";
+      mensagemErro.hidden = true;
+    }
+
+    // Faz chamadas à API tratando falhas de rede e respostas HTTP de erro
+    async function requisitarApi(url, opcoes = {}) {
+      let resposta;
+      try {
+        resposta = await fetch(url, opcoes);
+      } catch {
+        throw new Error("Não foi possível conectar ao servidor.");
+      }
+
+      let dados = null;
+      try {
+        dados = await resposta.json();
+      } catch {
+        dados = null;
+      }
+
+      if (!resposta.ok) {
+        const detalhe = dados && dados.erro ? dados.erro : `Erro HTTP ${resposta.status}`;
+        throw new Error(detalhe);
+      }
+
+      return dados;
+    }
 
     // Atualiza data, hora e dia da semana no canto superior direito
     function atualizarRelogio() {
@@ -67,6 +154,7 @@
     function criarItemTarefa(tarefa) {
       const item = document.createElement("li");
       item.className = "item";
+      item.dataset.tarefaId = String(tarefa.id);
 
       const conteudo = document.createElement("div");
       conteudo.className = "item-conteudo";
@@ -74,8 +162,19 @@
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = Boolean(tarefa.concluida);
-      checkbox.onchange = () =>
-        atualizarTarefa(tarefa.id, { concluida: checkbox.checked });
+      checkbox.setAttribute(
+        "aria-label",
+        tarefa.concluida
+          ? `Reabrir tarefa: ${tarefa.texto}`
+          : `Concluir tarefa: ${tarefa.texto}`
+      );
+      checkbox.onchange = () => {
+        const valorOriginal = Boolean(tarefa.concluida);
+        checkbox.disabled = true;
+        atualizarTarefa(tarefa.id, { concluida: checkbox.checked }, checkbox, () => {
+          checkbox.checked = valorOriginal;
+        });
+      };
 
       const texto = document.createElement("span");
       texto.className = tarefa.concluida ? "texto concluida" : "texto";
@@ -95,20 +194,31 @@
       acoes.className = "acoes";
 
       const botaoConcluir = document.createElement("button");
+      botaoConcluir.type = "button";
       botaoConcluir.textContent = tarefa.concluida ? "Reabrir" : "Concluir";
       botaoConcluir.className = tarefa.concluida ? "btn-reabrir" : "btn-concluir";
+      botaoConcluir.setAttribute(
+        "aria-label",
+        tarefa.concluida
+          ? `Reabrir tarefa: ${tarefa.texto}`
+          : `Concluir tarefa: ${tarefa.texto}`
+      );
       botaoConcluir.onclick = () =>
-        atualizarTarefa(tarefa.id, { concluida: !tarefa.concluida });
+        atualizarTarefa(tarefa.id, { concluida: !tarefa.concluida }, botaoConcluir);
 
       const botaoEditar = document.createElement("button");
+      botaoEditar.type = "button";
       botaoEditar.textContent = "Editar";
       botaoEditar.className = "btn-editar";
-      botaoEditar.onclick = () => iniciarEdicao(item, conteudo, acoes, tarefa);
+      botaoEditar.setAttribute("aria-label", `Editar tarefa: ${tarefa.texto}`);
+      botaoEditar.onclick = () => iniciarEdicao(item, tarefa);
 
       const botaoRemover = document.createElement("button");
+      botaoRemover.type = "button";
       botaoRemover.textContent = "Remover";
       botaoRemover.className = "btn-remover";
-      botaoRemover.onclick = () => removerTarefa(tarefa.id);
+      botaoRemover.setAttribute("aria-label", `Remover tarefa: ${tarefa.texto}`);
+      botaoRemover.onclick = () => removerTarefa(tarefa, botaoRemover);
 
       acoes.appendChild(botaoConcluir);
       acoes.appendChild(botaoEditar);
@@ -119,59 +229,113 @@
       return item;
     }
 
+    // Preserva o rascunho se alguma tarefa estiver em edição inline durante o recarregamento
+    function capturarEdicaoAtiva() {
+      const inputAtivo = document.querySelector(".input-editar:not([data-salvando='true'])");
+      if (!inputAtivo) return null;
+      const item = inputAtivo.closest(".item");
+      if (!item || !item.dataset.tarefaId) return null;
+      return {
+        id: Number(item.dataset.tarefaId),
+        rascunho: inputAtivo.value,
+      };
+    }
+
     // 1. Pede a lista de tarefas para o servidor Python (GET /api/tarefas)
     async function carregarTarefas() {
-      const resposta = await fetch("/api/tarefas");
-      const tarefas = await resposta.json();
+      const edicaoAtiva = capturarEdicaoAtiva();
 
-      const pendentes = tarefas.filter((t) => !t.concluida);
-      const concluidas = tarefas.filter((t) => t.concluida);
+      try {
+        const tarefas = await requisitarApi("/api/tarefas");
+        limparErro();
 
-      lista.innerHTML = "";
-      listaConcluidas.innerHTML = "";
+        const pendentes = tarefas.filter((t) => !t.concluida);
+        const concluidas = tarefas.filter((t) => t.concluida);
 
-      mensagemVazia.hidden = pendentes.length > 0;
-      mensagemConcluidasVazia.hidden = concluidas.length > 0;
+        contadorPendentes.textContent = `(${pendentes.length})`;
+        contadorConcluidas.textContent = `(${concluidas.length})`;
+        botaoLimparConcluidas.hidden = concluidas.length === 0;
 
-      for (const tarefa of pendentes) {
-        lista.appendChild(criarItemTarefa(tarefa));
-      }
+        lista.innerHTML = "";
+        listaConcluidas.innerHTML = "";
 
-      for (const tarefa of concluidas) {
-        listaConcluidas.appendChild(criarItemTarefa(tarefa));
+        mensagemVazia.hidden = pendentes.length > 0;
+        mensagemConcluidasVazia.hidden = concluidas.length > 0;
+
+        for (const tarefa of pendentes) {
+          const item = criarItemTarefa(tarefa);
+          lista.appendChild(item);
+          if (edicaoAtiva && edicaoAtiva.id === tarefa.id) {
+            iniciarEdicao(item, tarefa, edicaoAtiva.rascunho);
+          }
+        }
+
+        for (const tarefa of concluidas) {
+          const item = criarItemTarefa(tarefa);
+          listaConcluidas.appendChild(item);
+          if (edicaoAtiva && edicaoAtiva.id === tarefa.id) {
+            iniciarEdicao(item, tarefa, edicaoAtiva.rascunho);
+          }
+        }
+      } catch (erro) {
+        exibirErro(`Erro ao carregar tarefas: ${erro.message}`);
       }
     }
 
-    // Troca o texto da tarefa por um campo de edição inline
-    function iniciarEdicao(item, conteudo, acoes, tarefa) {
+    // Troca o conteúdo do item por um campo de edição inline
+    function iniciarEdicao(item, tarefa, rascunho = null) {
+      const conteudo = item.querySelector(".item-conteudo");
+      const acoes = item.querySelector(".acoes");
+
       const input = document.createElement("input");
       input.type = "text";
       input.className = "input-editar";
-      input.value = tarefa.texto;
+      input.maxLength = TAMANHO_MAXIMO_TEXTO;
+      input.value = rascunho !== null ? rascunho : tarefa.texto;
+      input.setAttribute("aria-label", `Editar texto da tarefa: ${tarefa.texto}`);
+
+      const botaoSalvar = document.createElement("button");
+      botaoSalvar.type = "button";
+      botaoSalvar.textContent = "Salvar";
+      botaoSalvar.className = "btn-salvar";
+
+      const botaoCancelar = document.createElement("button");
+      botaoCancelar.type = "button";
+      botaoCancelar.textContent = "Cancelar";
+      botaoCancelar.className = "btn-cancelar";
+
+      const cancelar = () => {
+        limparErro();
+        item.replaceWith(criarItemTarefa(tarefa));
+      };
 
       const salvar = async () => {
         const novoTexto = input.value.trim();
-        if (!novoTexto) return;
-        await atualizarTarefa(tarefa.id, { texto: novoTexto });
+        if (!novoTexto) {
+          exibirErro("O texto da tarefa não pode ficar vazio.");
+          input.focus();
+          return;
+        }
+        if (novoTexto.length > TAMANHO_MAXIMO_TEXTO) {
+          exibirErro(`O texto da tarefa deve ter no máximo ${TAMANHO_MAXIMO_TEXTO} caracteres.`);
+          input.focus();
+          return;
+        }
+        input.dataset.salvando = "true";
+        await atualizarTarefa(tarefa.id, { texto: novoTexto }, botaoSalvar, () => {
+          delete input.dataset.salvando;
+        });
       };
 
       input.addEventListener("keydown", (evento) => {
         if (evento.key === "Enter") salvar();
-        if (evento.key === "Escape") carregarTarefas();
+        if (evento.key === "Escape") cancelar();
       });
 
-      conteudo.replaceChildren(input);
-
-      const botaoSalvar = document.createElement("button");
-      botaoSalvar.textContent = "Salvar";
-      botaoSalvar.className = "btn-salvar";
       botaoSalvar.onclick = salvar;
+      botaoCancelar.onclick = cancelar;
 
-      const botaoCancelar = document.createElement("button");
-      botaoCancelar.textContent = "Cancelar";
-      botaoCancelar.className = "btn-cancelar";
-      botaoCancelar.onclick = carregarTarefas;
-
+      conteudo.replaceChildren(input);
       acoes.replaceChildren(botaoSalvar, botaoCancelar);
       input.focus();
       input.select();
@@ -179,42 +343,81 @@
 
     // 2. Envia uma nova tarefa para o servidor Python (POST /api/tarefas)
     formulario.addEventListener("submit", async (evento) => {
-      evento.preventDefault(); // Evita recarregar a página inteira
+      evento.preventDefault();
 
       const texto = campoTexto.value.trim();
-      if (!texto) return;
-
-      await fetch("/api/tarefas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto: texto }),
-      });
-
-      campoTexto.value = "";
-      carregarTarefas();
-    });
-
-    // 3. Atualiza texto ou status de conclusão (PATCH /api/tarefas?id=...)
-    async function atualizarTarefa(id, alteracoes) {
-      const resposta = await fetch(`/api/tarefas?id=${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(alteracoes),
-      });
-
-      if (!resposta.ok) {
-        alert("Erro ao atualizar tarefa. Se o app.py já estava rodando antes, reinicie o servidor no terminal.");
+      if (!texto) {
+        exibirErro("Digite uma tarefa antes de enviar.");
+        campoTexto.focus();
+        return;
+      }
+      if (texto.length > TAMANHO_MAXIMO_TEXTO) {
+        exibirErro(`O texto da tarefa deve ter no máximo ${TAMANHO_MAXIMO_TEXTO} caracteres.`);
+        campoTexto.focus();
         return;
       }
 
-      carregarTarefas();
+      botaoAdicionar.disabled = true;
+      try {
+        await requisitarApi("/api/tarefas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto }),
+        });
+        campoTexto.value = "";
+        await carregarTarefas();
+      } catch (erro) {
+        exibirErro(`Erro ao adicionar tarefa: ${erro.message}`);
+      } finally {
+        botaoAdicionar.disabled = false;
+      }
+    });
+
+    // 3. Atualiza texto ou status de conclusão (PATCH /api/tarefas?id=...)
+    async function atualizarTarefa(id, alteracoes, controle, aoFalhar = null) {
+      if (controle) controle.disabled = true;
+      try {
+        await requisitarApi(`/api/tarefas?id=${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(alteracoes),
+        });
+        await carregarTarefas();
+      } catch (erro) {
+        exibirErro(`Erro ao atualizar tarefa: ${erro.message}`);
+        if (aoFalhar) aoFalhar();
+        if (controle) controle.disabled = false;
+      }
     }
 
     // 4. Pede para o servidor Python apagar uma tarefa (DELETE /api/tarefas?id=...)
-    async function removerTarefa(id) {
-      await fetch(`/api/tarefas?id=${id}`, { method: "DELETE" });
-      carregarTarefas();
+    async function removerTarefa(tarefa, botao) {
+      if (!confirm(`Remover a tarefa "${tarefa.texto}"?`)) return;
+
+      if (botao) botao.disabled = true;
+      try {
+        await requisitarApi(`/api/tarefas?id=${tarefa.id}`, { method: "DELETE" });
+        await carregarTarefas();
+      } catch (erro) {
+        exibirErro(`Erro ao remover tarefa: ${erro.message}`);
+        if (botao) botao.disabled = false;
+      }
     }
+
+    // 5. Remove todas as tarefas concluídas de uma vez (DELETE /api/tarefas/concluidas)
+    botaoLimparConcluidas.addEventListener("click", async () => {
+      if (!confirm("Remover todas as tarefas concluídas?")) return;
+
+      botaoLimparConcluidas.disabled = true;
+      try {
+        await requisitarApi("/api/tarefas/concluidas", { method: "DELETE" });
+        await carregarTarefas();
+      } catch (erro) {
+        exibirErro(`Erro ao limpar tarefas concluídas: ${erro.message}`);
+      } finally {
+        botaoLimparConcluidas.disabled = false;
+      }
+    });
 
     // Carrega as tarefas assim que a página abre
     carregarTarefas();
