@@ -527,8 +527,6 @@
 
     // 4. Pede para o servidor Python apagar uma tarefa (DELETE /api/tarefas?id=...)
     async function removerTarefa(tarefa, botao) {
-      if (!confirm(`Remover a tarefa "${tarefa.texto}"?`)) return;
-
       if (botao) botao.disabled = true;
       try {
         await requisitarApi(`/api/tarefas?id=${tarefa.id}`, { method: "DELETE" });
